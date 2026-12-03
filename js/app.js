@@ -2638,7 +2638,16 @@ async function maybeSeedBoards(afterStarter = false) {
         .filter(Boolean)
         .map(a => ({ assetId: a.id }));
       if (!frames.length) continue;
-      seeded.push({ id: uid('an'), name: spec.name, fps: spec.fps, loop: spec.loop, frames });
+      /* The PC edition already ships its own walk and idle, so the boards' pair
+         gets a suffix there instead of two animations with the same name. */
+      const taken = state.animations.concat(seeded).some(an => an.name === spec.name);
+      seeded.push({
+        id: uid('an'),
+        name: taken ? `${spec.name} (starter)` : spec.name,
+        fps: spec.fps,
+        loop: spec.loop,
+        frames
+      });
     }
     state.animations = seeded.concat(state.animations);
     if (seeded[0]) state.activeAnimId = seeded[0].id;
