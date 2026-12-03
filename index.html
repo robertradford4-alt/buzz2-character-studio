@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Buzz 2 — Character &amp; Dialogue Builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0b10'/%3E%3Cpath d='M17.5 6 10 17h4.6l-1.6 9L22 14h-4.8l1.3-8Z' fill='%23ffc247'/%3E%3C/svg%3E" />
+<meta name="description" content="Import photos, get clean transparent cutouts, build 2.5D character art, sprite sheets, dialogue and bitmap fonts. Everything runs on your device." />
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <path d="M16 2 29 9.5v13L16 30 3 22.5v-13L16 2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M17.5 8.5 11 17h4.2l-1.4 7 7-9h-4.4l1.1-6.5Z" fill="currentColor"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <strong>BUZZ 2</strong>
+        <span>Character &amp; Dialogue Builder</span>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" aria-label="Workspace">
+      <button class="tab on" data-view="cutout">Cutout Studio</button>
+      <button class="tab" data-view="stage">2.5D Stage</button>
+      <button class="tab" data-view="sprites">Sprites</button>
+      <button class="tab" data-view="dialogue">Dialogue</button>
+      <button class="tab" data-view="fonts">Font Kit</button>
+      <button class="tab" data-view="ai">AI &amp; Plugins</button>
+      <button class="tab" data-view="team">Team</button>
+    </nav>
+
+    <div class="top-actions">
+      <span class="sync" id="syncChip"></span>
+      <div class="who" id="whoChip" hidden></div>
+      <button class="btn ghost" id="btnZipAll" title="Download the whole project as a .zip">Export .zip</button>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <!-- ============ LIBRARY RAIL ============ -->
+    <aside class="rail" id="rail">
+      <div class="rail-head">
+        <span>Library</span>
+        <span class="rail-head-right">
+          <button class="btn xs icon" id="btnRefreshLibrary" type="button" title="Refresh from the team library" aria-label="Refresh library">↻</button>
+          <span class="count" id="assetCount">0</span>
+        </span>
+      </div>
+
+      <div class="drop" id="dropZone">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+        </svg>
+        <p><strong>Drop images here</strong><br><span>PNG · JPG · WebP · GIF · up to 20 MB</span></p>
+        <button class="btn sm" id="btnPickFiles" type="button">Choose files</button>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+      </div>
+
+      <div class="rail-search">
+        <input id="assetSearch" type="search" placeholder="Filter assets…" autocomplete="off" />
+      </div>
+
+      <div class="asset-list" id="assetList"></div>
+
+      <div class="rail-foot">
+        <div class="local-only" id="localPanel" hidden>
+          <p class="local-note">Local mode — this copy runs on your PC. Nothing is uploaded anywhere.</p>
+          <div class="local-actions">
+            <button class="btn xs" id="btnSaveProjectFile" type="button">Save project file</button>
+            <button class="btn xs" id="btnOpenProjectFile" type="button">Open project file</button>
+          </div>
+          <input type="file" id="projectFileInput" accept=".buzz2,.json,application/json" hidden />
+        </div>
+        <div class="folder-row">
+          <span id="folderStatus">No folder linked</span>
+          <button class="btn xs" id="btnPickFolder" type="button">Link folder</button>
+        </div>
+        <button class="btn primary block" id="btnSaveAll" type="button">Save project to folder</button>
+      </div>
+    </aside>
+
+    <!-- ============ STAGE ============ -->
+    <main class="stage" id="stage">
+
+      <!-- ---------- CUTOUT ---------- -->
+      <section class="view on" id="view-cutout">
+        <div class="cols">
+          <div class="canvas-area">
+            <div class="canvas-toolbar">
+              <div class="seg" id="toolSeg">
+                <button class="tool on" data-tool="none" type="button">Look</button>
+                <button class="tool" data-tool="pick" type="button">Pick colour</button>
+                <button class="tool" data-tool="erase" type="button">Erase</button>
+                <button class="tool" data-tool="restore" type="button">Restore</button>
+              </div>
+              <div class="spacer"></div>
+              <div class="swatches" id="bgSwatches" title="Preview background">
+                <button class="sw on" data-bg="checker" type="button" aria-label="Checkerboard"></button>
+                <button class="sw dark" data-bg="dark" type="button" aria-label="Dark"></button>
+                <button class="sw light" data-bg="light" type="button" aria-label="Light"></button>
+                <button class="sw green" data-bg="green" type="button" aria-label="Chroma green"></button>
+              </div>
+            </div>
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="workCanvas"></canvas>
+              <div class="empty-state" id="cutoutEmpty">
+                <div class="es-mark">✂</div>
+                <h3>Nothing loaded yet</h3>
+                <p>Drop a photo or PNG into the Library on the left. Then hit <b>AI cutout</b> for a clean, game-ready character.</p>
+              </div>
+            </div>
+            <div class="canvas-status">
+              <span id="canvasStatus">No image selected</span>
+              <span id="brushStatus" class="hide"></span>
+            </div>
+          </div>
+
+          <div class="inspector">
+
+            <div class="card">
+              <div class="card-head">
+                <span class="dot ai"></span>
+                <h4>AI cutout</h4>
+              </div>
+              <p class="hint">Separates the character from the background with a matting model. Runs on your device — first run downloads ~40&nbsp;MB of model data.</p>
+              <button class="btn primary block" id="btnAI" type="button">Remove background (AI)</button>
+              <div class="bar"><i id="aiBar"></i></div>
+              <div class="mini" id="aiStatus">Ready.</div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="dot"></span>
+                <h4>Quick background</h4>
+              </div>
+              <p class="hint">Best for photos shot on a plain wall, white sweep or green screen. Grows inward from the borders and stops at your subject's edge.</p>
+              <button class="btn block" id="btnMagic" type="button">Magic clean</button>
+              <label class="row">
+                <span>Edge tolerance</span>
+                <span class="val" id="floodTolVal">26</span>
+              </label>
+              <input type="range" id="floodTol" min="6" max="80" value="26" />
+              <hr class="rule" />
+              <div class="row">
+                <span>Picked colour</span>
+                <span id="pickedSwatch" class="chip-swatch" title="No colour picked"></span>
+              </div>
+              <label class="row">
+                <span>Range</span>
+                <span class="val" id="tolVal">48</span>
+              </label>
+              <input type="range" id="tolRange" min="0" max="180" value="48" />
+              <label class="row">
+                <span>Softness</span>
+                <span class="val" id="softVal">24</span>
+              </label>
+              <input type="range" id="softRange" min="0" max="120" value="24" />
+              <button class="btn block" id="btnRemoveColor" type="button" disabled>Remove picked colour</button>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="dot edge"></span>
+                <h4>Edges &amp; matte</h4>
+              </div>
+              <label class="row">
+                <span>Feather</span>
+                <span class="val" id="featherVal">0 px</span>
+              </label>
+              <input type="range" id="featherRange" min="0" max="8" step="0.5" value="0" />
+              <label class="row">
+                <span>Contract / grow</span>
+                <span class="val" id="contractVal">0 px</span>
+              </label>
+              <input type="range" id="contractRange" min="-4" max="4" step="1" value="0" />
+              <div class="btn-grid">
+                <button class="btn sm" id="btnDefringe" type="button">Defringe</button>
+                <button class="btn sm" id="btnDespeckle" type="button">Despeckle</button>
+                <button class="btn sm" id="btnTrim" type="button">Trim</button>
+                <button class="btn sm" id="btnUndo" type="button">Undo</button>
+              </div>
+              <p class="hint tight">Defringe pulls halo colours off the edge — do this after a messy cut. Trim crops to the character's bounding box.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="dot out"></span>
+                <h4>Export</h4>
+              </div>
+              <div class="btn-grid">
+                <button class="btn sm" id="btnExportPNG" type="button">PNG</button>
+                <button class="btn sm" id="btnExportWebP" type="button">WebP</button>
+                <button class="btn sm" id="btnExportSVG" type="button">SVG outline</button>
+                <button class="btn sm" id="btnCopyPNG" type="button">Copy</button>
+              </div>
+              <button class="btn block" id="btnSaveAsset" type="button">Save asset to folder</button>
+            </div>
+
+            <div class="card" id="brushCard" hidden>
+              <div class="card-head">
+                <span class="dot edge"></span>
+                <h4>Brush</h4>
+              </div>
+              <label class="row">
+                <span>Size</span>
+                <span class="val" id="brushSizeVal">40 px</span>
+              </label>
+              <input type="range" id="brushSize" min="4" max="300" value="40" />
+              <p class="hint tight">Erase removes, Restore paints the original photo back in.</p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 2.5D STAGE ---------- -->
+      <section class="view" id="view-stage">
+        <div class="cols">
+          <div class="canvas-area">
+            <div class="canvas-toolbar">
+              <span class="tag">2.5D composite</span>
+              <div class="spacer"></div>
+              <select id="stage25Size" class="select" aria-label="Output size">
+                <option value="512">512 × 512</option>
+                <option value="1024" selected>1024 × 1024</option>
+                <option value="2048">2048 × 2048</option>
+              </select>
+              <button class="btn sm" id="btn25Save" type="button">Save PNG</button>
+            </div>
+            <div class="canvas-wrap tilt" id="stage25Wrap">
+              <canvas id="stage25Canvas"></canvas>
+            </div>
+            <div class="canvas-status">
+              <span>Depth pass + drop shadow + rim light baked into one sprite.</span>
+              <span class="muted">Move the pointer over the preview for a parallax tilt.</span>
+            </div>
+          </div>
+          <div class="inspector">
+            <div class="card">
+              <div class="card-head"><span class="dot ai"></span><h4>Backdrop</h4></div>
+              <div class="bgpresets" id="bgPresets">
+                <button class="bgp on" data-bg="dusk" type="button">Dusk</button>
+                <button class="bgp" data-bg="cave" type="button">Cave</button>
+                <button class="bgp" data-bg="neon" type="button">Neon</button>
+                <button class="bgp" data-bg="day" type="button">Day</button>
+                <button class="bgp" data-bg="void" type="button">Void</button>
+                <button class="bgp" data-bg="paper" type="button">Paper</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot"></span><h4>Light &amp; depth</h4></div>
+              <label class="row"><span>Drop shadow</span><span class="val" id="s25ShadowVal">55</span></label>
+              <input type="range" id="s25Shadow" min="0" max="100" value="55" />
+              <label class="row"><span>Depth blur pass</span><span class="val" id="s25DepthVal">35</span></label>
+              <input type="range" id="s25Depth" min="0" max="100" value="35" />
+              <label class="row"><span>Rim light</span><span class="val" id="s25RimVal">40</span></label>
+              <input type="range" id="s25Rim" min="0" max="100" value="40" />
+              <label class="row"><span>Rim colour</span><span id="rimSwatch" class="chip-swatch" style="background:#ffd9a0"></span></label>
+              <input type="color" id="rimColor" value="#ffd9a0" class="colorinput" />
+              <label class="row"><span>Vignette</span><span class="val" id="s25VigVal">30</span></label>
+              <input type="range" id="s25Vig" min="0" max="100" value="30" />
+              <label class="row"><span>Film grain</span><span class="val" id="s25GrainVal">18</span></label>
+              <input type="range" id="s25Grain" min="0" max="100" value="18" />
+              <label class="row"><span>Parallax tilt</span><span class="val" id="s25TiltVal">8</span></label>
+              <input type="range" id="s25Tilt" min="0" max="20" value="8" />
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot out"></span><h4>Notes</h4></div>
+              <p class="hint tight">The exported PNG is flat with a transparent option in <b>Void</b> — pick Void if you want the character alone for Unreal or Fable. Void leaves out the backdrop-only effects (shadow, depth blur, vignette, grain) so the pixels around the character stay clear; rim light still applies.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- SPRITES ---------- -->
+      <section class="view" id="view-sprites">
+        <div class="cols">
+          <div class="canvas-area">
+            <div class="canvas-toolbar">
+              <button class="btn sm" id="btnPlay" type="button">▶ Play</button>
+              <span class="tag" id="spriteInfo">no animation</span>
+              <div class="spacer"></div>
+              <label class="chk"><input type="checkbox" id="onionChk" /> Onion skin</label>
+            </div>
+            <div class="canvas-wrap" id="spriteWrap">
+              <canvas id="spriteCanvas"></canvas>
+            </div>
+            <div class="frame-strip" id="frameStrip"></div>
+            <div class="canvas-status">
+              <span>Add frames from the Library — select an animation, then click <b>+ Add selected asset</b>.</span>
+            </div>
+          </div>
+          <div class="inspector">
+            <div class="card">
+              <div class="card-head"><span class="dot ai"></span><h4>Animations</h4></div>
+              <div class="anim-list" id="animList"></div>
+              <div class="btn-grid">
+                <button class="btn sm" id="btnNewAnim" type="button">New animation</button>
+                <button class="btn sm" id="btnAddFrame" type="button">+ Add selected asset</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot"></span><h4>Timing</h4></div>
+              <label class="row"><span>Name</span><input id="animName" class="input" value="walk" /></label>
+              <label class="row"><span>FPS</span><input id="animFps" class="input num" type="number" min="1" max="60" value="12" /></label>
+              <label class="chk"><input type="checkbox" id="animLoop" checked /> Loop</label>
+              <label class="row"><span>Preset</span>
+                <select id="animPreset" class="select">
+                  <option value="">Custom</option>
+                  <option value="idle">Idle · 8 fps, loop</option>
+                  <option value="walk">Walk · 12 fps, loop</option>
+                  <option value="run">Run · 18 fps, loop</option>
+                  <option value="attack">Attack · 14 fps, one-shot</option>
+                  <option value="hit">Hit · 20 fps, one-shot</option>
+                  <option value="death">Death · 10 fps, one-shot</option>
+                </select>
+              </label>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot out"></span><h4>Export sheet</h4></div>
+              <label class="row"><span>Columns</span><input id="sheetCols" class="input num" type="number" min="1" max="16" value="4" /></label>
+              <div class="btn-grid">
+                <button class="btn sm" id="btnExportSheet" type="button">PNG sheet</button>
+                <button class="btn sm" id="btnExportSheetJSON" type="button">Sheet + JSON</button>
+              </div>
+              <p class="hint tight">Cells are cropped to the ground line and bottom-aligned, so the pivot (bottom centre) sits on the feet. JSON describes frame cells, durations and pivot — drop it straight into an engine importer.</p>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot"></span><h4>Slice a sheet</h4></div>
+              <p class="hint">Already have a sprite sheet? Import it, then cut it into frames here.</p>
+              <label class="row"><span>Columns</span><input id="sliceCols" class="input num" type="number" min="1" max="32" value="4" /></label>
+              <label class="row"><span>Rows</span><input id="sliceRows" class="input num" type="number" min="1" max="32" value="1" /></label>
+              <button class="btn block" id="btnSlice" type="button">Slice selected image</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- DIALOGUE ---------- -->
+      <section class="view" id="view-dialogue">
+        <div class="cols wide-left">
+          <div class="canvas-area scroll">
+            <div class="dlg-stage" id="dlgStage">
+              <div class="dlg-portrait" id="dlgPortrait"></div>
+              <div class="dlg-box">
+                <div class="dlg-name" id="dlgName">—</div>
+                <div class="dlg-text" id="dlgText">Add a line to begin your scene.</div>
+                <button class="dlg-next" id="dlgPlay" type="button" aria-label="Next line">▸</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h4>Characters</h4>
+              </div>
+              <div class="char-form">
+                <input id="charName" class="input" placeholder="Character name" />
+                <input id="charColor" type="color" value="#ffc247" class="colorinput picker" aria-label="Name colour" />
+                <button class="btn xs primary" id="btnAddChar" type="button">+ Add</button>
+              </div>
+              <div class="char-list" id="charList"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h4>Script</h4>
+                <button class="btn xs" id="btnAddLine" type="button">+ Line</button>
+              </div>
+              <div class="line-list" id="lineList"></div>
+            </div>
+          </div>
+
+          <div class="inspector">
+            <div class="card">
+              <div class="card-head"><span class="dot ai"></span><h4>Line editor</h4></div>
+              <label class="row"><span>Speaker</span><select id="lineSpeaker" class="select"></select></label>
+              <textarea id="lineText" class="textarea" rows="4" placeholder="What do they say?"></textarea>
+              <div class="two">
+                <label class="row col"><span>Emotion</span>
+                  <select id="lineEmotion" class="select">
+                    <option>neutral</option><option>happy</option><option>angry</option>
+                    <option>sad</option><option>afraid</option><option>smug</option>
+                    <option>whisper</option><option>shout</option>
+                  </select>
+                </label>
+                <label class="row col"><span>Animation</span>
+                  <select id="lineAnim" class="select">
+                    <option>idle</option><option>walk</option><option>run</option>
+                    <option>attack</option><option>hit</option><option>talk</option>
+                  </select>
+                </label>
+              </div>
+              <label class="row"><span>Speaker portrait</span><select id="charPortrait" class="select"></select></label>
+              <div class="btn-grid">
+                <button class="btn sm" id="btnUpdateLine" type="button">Save line</button>
+                <button class="btn sm danger" id="btnDeleteLine" type="button">Delete</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot out"></span><h4>Export</h4></div>
+              <div class="btn-grid">
+                <button class="btn sm" id="btnExportDlgJSON" type="button">JSON</button>
+                <button class="btn sm" id="btnExportDlgCSV" type="button">CSV</button>
+              </div>
+              <button class="btn block" id="btnCopyDlgPrompt" type="button">Copy AI script brief</button>
+              <p class="hint tight">The brief hands Claude or ChatGPT your cast, tone and existing lines so it can continue the scene in the same voice.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- FONT KIT ---------- -->
+      <section class="view" id="view-fonts">
+        <div class="cols">
+          <div class="canvas-area">
+            <div class="canvas-toolbar">
+              <span class="tag">Bitmap font atlas</span>
+              <div class="spacer"></div>
+              <button class="btn sm" id="btnBuildFont" type="button">Build atlas</button>
+            </div>
+            <div class="canvas-wrap dark" id="fontWrap">
+              <canvas id="fontPreview"></canvas>
+            </div>
+            <div class="canvas-status">
+              <span id="fontStatus">Set your options, then build the atlas.</span>
+            </div>
+          </div>
+          <div class="inspector">
+            <div class="card">
+              <div class="card-head"><span class="dot ai"></span><h4>Font</h4></div>
+              <label class="row col"><span>Family</span>
+                <input id="fontFamily" class="input" list="fontFamilyList" value="Inter, sans-serif" />
+                <datalist id="fontFamilyList">
+                  <option value="Inter, sans-serif"></option>
+                  <option value="Arial, sans-serif"></option>
+                  <option value="Georgia, serif"></option>
+                  <option value="'Times New Roman', serif"></option>
+                  <option value="'Courier New', monospace"></option>
+                  <option value="Verdana, sans-serif"></option>
+                  <option value="'Trebuchet MS', sans-serif"></option>
+                  <option value="Impact, sans-serif"></option>
+                  <option value="'Palatino Linotype', serif"></option>
+                  <option value="'Comic Sans MS', cursive"></option>
+                </datalist>
+              </label>
+              <div class="two">
+                <label class="row col"><span>Size</span><input id="fontSize" class="input num" type="number" min="8" max="160" value="42" /></label>
+                <label class="row col"><span>Padding</span><input id="fontPadding" class="input num" type="number" min="0" max="12" value="2" /></label>
+              </div>
+              <div class="two">
+                <label class="chk"><input type="checkbox" id="fontBold" /> Bold</label>
+                <label class="chk"><input type="checkbox" id="fontItalic" /> Italic</label>
+              </div>
+              <label class="row col"><span>Characters</span>
+                <textarea id="fontChars" class="textarea mono" rows="3">ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'"()[]-+/%&amp;</textarea>
+              </label>
+              <label class="row col"><span>Atlas width</span><input id="fontAtlasW" class="input num" type="number" min="128" max="4096" value="1024" /></label>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot"></span><h4>Use your own art</h4></div>
+              <label class="chk"><input type="checkbox" id="fontUseArt" /> Fill glyphs with selected asset</label>
+              <label class="row"><span>Fill opacity</span><span class="val" id="fontFillVal">100%</span></label>
+              <input type="range" id="fontFillOpacity" min="10" max="100" value="100" />
+              <p class="hint tight">A letterform cut from a painted character texture — great for title cards and logos.</p>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot out"></span><h4>Export</h4></div>
+              <div class="btn-grid">
+                <button class="btn sm" id="btnFontPNG" type="button">Atlas PNG</button>
+                <button class="btn sm" id="btnFontFNT" type="button">.fnt JSON</button>
+              </div>
+              <p class="hint tight">BMFont-compatible: works with Unity, Godot, Unreal and most text renderers.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- AI & PLUGINS ---------- -->
+      <section class="view" id="view-ai">
+        <div class="cols wide-left">
+          <div class="canvas-area scroll">
+            <div class="panel">
+              <div class="panel-head">
+                <h4>Prompt Lab</h4>
+                <button class="btn xs primary" id="btnGenPrompt" type="button">Build prompt</button>
+              </div>
+              <div class="form-grid">
+                <label class="row col"><span>Recipe</span>
+                  <select id="promptPreset" class="select">
+                    <option value="turnaround">Character turnaround sheet</option>
+                    <option value="hero25">2.5D hero portrait</option>
+                    <option value="spritesheet">Sprite sheet (walk / attack)</option>
+                    <option value="portraits">Expression portraits</option>
+                    <option value="prop">Prop &amp; weapon sheet</option>
+                    <option value="env">Environment plate</option>
+                  </select>
+                </label>
+                <label class="row col"><span>Subject</span>
+                  <input id="pSubject" class="input" value="a weathered desert scavenger in layered cloth and brass goggles" />
+                </label>
+                <div class="two">
+                  <label class="row col"><span>Style</span>
+                    <select id="pStyle" class="select">
+                      <option>2.5D painterly, soft painterly brushwork</option>
+                      <option>stylized PBR game render</option>
+                      <option>cel-shaded anime</option>
+                      <option>dark fantasy oil painting</option>
+                      <option>clean vector flat illustration</option>
+                      <option>clay render, soft studio light</option>
+                    </select>
+                  </label>
+                  <label class="row col"><span>Palette</span>
+                    <input id="pPalette" class="input" value="sun-bleached ochre, oxidised teal, warm bone" />
+                  </label>
+                </div>
+                <div class="two">
+                  <label class="row col"><span>Lighting</span>
+                    <input id="pLight" class="input" value="low golden hour rim light from the left" />
+                  </label>
+                  <label class="row col"><span>Camera</span>
+                    <input id="pCamera" class="input" value="3/4 front view, eye level, 50mm equivalent" />
+                  </label>
+                </div>
+                <label class="row col"><span>Extra direction</span>
+                  <input id="pExtra" class="input" value="full body, feet visible, no props in hands, isolated subject" />
+                </label>
+              </div>
+              <div class="prompt-out" id="promptOut">Press <b>Build prompt</b> to generate a copy-ready brief.</div>
+              <div class="btn-grid">
+                <button class="btn sm" id="btnCopyPrompt" type="button">Copy prompt</button>
+                <button class="btn sm" id="btnPromptTxt" type="button">Download .txt</button>
+                <button class="btn sm" id="btnHandoff" type="button">Copy project handoff</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h4>Plugins</h4></div>
+              <div class="plugin-grid">
+                <div class="plugin">
+                  <div class="p-head"><span class="p-badge">CL</span><h5>Claude</h5><span class="pill ready">Copy-out</span></div>
+                  <p>Hand your cast, tone and cutouts to Claude for dialogue passes, world bible and sprite briefs. Use <b>Copy project handoff</b> — it packages a full brief you paste into the chat.</p>
+                  <button class="btn sm block" id="btnCopyClaude" type="button">Copy Claude handoff</button>
+                </div>
+                <div class="plugin">
+                  <div class="p-head"><span class="p-badge">GPT</span><h5>ChatGPT</h5><span class="pill ready">Copy-out</span></div>
+                  <p>Same handoff, tuned for image models: a shot list plus a prompt per asset. Paste, generate, then drop the results back into the Library to cut them out.</p>
+                  <button class="btn sm block" id="btnCopyGPT" type="button">Copy ChatGPT brief</button>
+                </div>
+                <div class="plugin">
+                  <div class="p-head"><span class="p-badge">DBX</span><h5>Dropbox</h5><span class="pill">Folder sync</span></div>
+                  <p>Link the Dropbox folder on your machine as the project folder. Every save writes real files into it and Dropbox syncs them to your team automatically.</p>
+                  <button class="btn sm block" id="btnDropbox" type="button">Choose Dropbox folder</button>
+                </div>
+                <div class="plugin">
+                  <div class="p-head"><span class="p-badge">UE</span><h5>Unreal / Fable</h5><span class="pill">Export</span></div>
+                  <p>Sprite sheets, BMFont atlases and dialogue CSV are all named and structured for engine import. Save to <code>Content/Buzz2/…</code> and import once.</p>
+                  <button class="btn sm block" id="btnUEDocs" type="button">Copy import notes</button>
+                </div>
+              </div>
+              <p class="hint">Live API connections (posting straight to a model or to Dropbox) need your own API keys, which this build deliberately does not ask for. Everything above works through copy-and-paste and local files, so nothing leaves your machine unless you send it.</p>
+            </div>
+          </div>
+
+          <div class="inspector">
+            <div class="card">
+              <div class="card-head"><span class="dot ai"></span><h4>Production checklist</h4></div>
+              <ul class="checklist" id="checklist">
+                <li data-k="imported">Import a character photo</li>
+                <li data-k="cut">Get a clean transparent cutout</li>
+                <li data-k="edge">Refine the matte (defringe / feather)</li>
+                <li data-k="stage">Render a 2.5D composite</li>
+                <li data-k="sprite">Build an animation sheet</li>
+                <li data-k="dialogue">Write dialogue for the cast</li>
+                <li data-k="saved">Save or export the project</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot"></span><h4>Project</h4></div>
+              <div class="stat-row"><span>Assets</span><b id="statAssets">0</b></div>
+              <div class="stat-row"><span>Cutouts ready</span><b id="statCuts">0</b></div>
+              <div class="stat-row"><span>Animations</span><b id="statAnims">0</b></div>
+              <div class="stat-row"><span>Dialogue lines</span><b id="statLines">0</b></div>
+              <div class="stat-row"><span>Characters</span><b id="statChars">0</b></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot out"></span><h4>Works offline</h4></div>
+              <p class="hint tight">Only the AI cutout fetches model files the first time. Everything else — matte tools, vector trace, fonts, sheets, dialogue — runs entirely in this tab.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- TEAM ---------- -->
+      <section class="view" id="view-team">
+        <div class="cols wide-left">
+          <div class="canvas-area scroll">
+            <div class="panel">
+              <div class="panel-head">
+                <h4>Team</h4>
+                <span class="tag" id="teamCount"></span>
+              </div>
+              <div class="member-list" id="memberList"></div>
+              <div class="invite-row">
+                <input id="inviteLink" class="input" readonly aria-label="Invite link" />
+                <button class="btn sm" id="btnCopyInvite" type="button">Copy link</button>
+              </div>
+              <p class="hint tight">Send this link to your team. Whoever signs in with it waits below for your approval before they can see the library or script.</p>
+            </div>
+
+            <div class="panel" id="pendingPanel" hidden>
+              <div class="panel-head"><h4>Waiting for approval</h4></div>
+              <p class="hint">These people signed in with the link. Approve them to give them the shared library and script.</p>
+              <div class="member-list" id="pendingList"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h4>Shared workspace</h4></div>
+              <p class="hint">Everyone approved sees the same asset library and the same script. Images are stored in object storage; names, sizes and the script live in a shared database — nothing is tied to one person's browser any more.</p>
+              <div class="stat-row"><span>Assets in library</span><b id="teamAssets">0</b></div>
+              <div class="stat-row"><span>Script revision</span><b id="teamRevision">0</b></div>
+              <div class="stat-row"><span>Last script save</span><b id="teamSaved">—</b></div>
+            </div>
+          </div>
+
+          <div class="inspector">
+            <div class="card">
+              <div class="card-head"><span class="dot ai"></span><h4>Your account</h4></div>
+              <div class="account-box" id="accountBox"></div>
+              <form method="post" action="/auth/freebuff/signout" class="signout-form">
+                <button class="btn block" type="submit">Sign out</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-head"><span class="dot out"></span><h4>How access works</h4></div>
+              <ul class="trust-list">
+                <li>The first account to sign in owns this workspace.</li>
+                <li>Everyone after that waits as <b>pending</b> until the owner approves them.</li>
+                <li>Nobody signed out can read a single asset — the link alone shows nothing.</li>
+                <li>You can remove someone at any time; their sign-in stops working immediately.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="gate" id="gate" hidden>
+    <div class="gate-card">
+      <div class="gate-brand">BUZZ 2</div>
+      <div id="gateBody"></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
