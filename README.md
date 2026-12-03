@@ -12,13 +12,15 @@ The same studio is also published at https://buzz-2-studio-unzuwc.freebuff.site.
 | --- | --- |
 | `index.html`, `app.css`, `js/` | the studio itself — a static web app, nothing to build |
 | `assets/starter-board.png` | the character board a brand-new project opens with, cut into views, walk, idle and faces the first time it loads |
-| `downloads/Buzz2-PC.zip` | the PC edition: the same studio as a folder you can open without a web server |
+| `downloads/Buzz2-PC.zip` | the PC edition: the same studio as a folder you can open without a web server, with the starter boards inside it too |
 | `downloads/buzz2-puppet-rig-kit.zip` | the rig: the Python scripts that turn a photo into the walk and the idle, with the guide as `README.md` inside |
 | `downloads/buzz2-animations-sheets.zip` | sprite sheets and preview GIFs for all three animations |
 
 ## What a new project starts with
 
-An empty library does not stay empty: the studio cuts `assets/starter-board.png` into eighteen pieces the first time it opens — a full character board, front / side / back views, six walk poses, four idle stands and four faces — and sets up two animations, `walk` at 12 fps and `idle` at 10 fps, ready to press Play. It happens once, only when the library is empty, and it never puts anything back that you delete. The panels are cut on their own black background; the studio's cutout tools take that off a panel in a few clicks.
+An empty library does not stay empty: the studio cuts the character board into eighteen pieces the first time it opens — a full board, front / side / back views, six walk poses, four idle stands and four faces — and sets up two animations, `walk` at 12 fps and `idle` at 10 fps, ready to press Play. It happens once, only when the library is empty, and it never puts anything back that you delete. The panels are cut on their own black background; the studio's cutout tools take that off a panel in a few clicks.
+
+The PC edition does the same and, on top of that, still opens with its 24 ready-made game frames and three animations — 42 images in all.
 
 ## Opening the studio
 
