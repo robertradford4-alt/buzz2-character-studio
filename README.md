@@ -18,7 +18,7 @@ The same studio is also published at https://buzz-2-studio-unzuwc.freebuff.site.
 
 ## What a new project starts with
 
-An empty library does not stay empty: the studio cuts the character board into eighteen pieces the first time it opens — a full board, front / side / back views, six walk poses, four idle stands and four faces — and sets up two animations, `walk` at 12 fps and `idle` at 10 fps, ready to press Play. It happens once, only when the library is empty, and it never puts anything back that you delete. The panels are cut on their own black background; the studio's cutout tools take that off a panel in a few clicks.
+An empty library does not stay empty: the studio cuts the character board into eighteen pieces the first time it opens — a full board, front / side / back views, six walk poses, four idle stands and four faces — and sets up two animations, `walk` at 12 fps and `idle` at 10 fps, ready to press Play. It happens once, only when the library is empty, and it never puts anything back that you delete. The board's black backdrop is keyed out of the shipped image, so the panels come in on transparency and the walk and the idle play over whatever is behind them instead of on a black rectangle.
 
 The PC edition does the same and, on top of that, still opens with its 24 ready-made game frames and three animations — 42 images in all.
 
