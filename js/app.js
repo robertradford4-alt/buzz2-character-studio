@@ -12,6 +12,7 @@ import * as FONT from './fontkit.js';
 import * as PROMPT from './promptlab.js';
 import { WS } from './workspace.js';
 import { createLocalStore } from './localstore.js';
+import * as STARTER from './starter.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -2608,6 +2609,57 @@ async function maybeSeedStarter() {
   }
 }
 
+/* A brand-new project opens with the character board: turnaround views, a
+   six-pose walk, four idle stands and four faces, cut from the board image
+   that ships with the studio. Only on an empty library, and only once —
+   deleting the boards on purpose must not bring them back. */
+async function maybeSeedBoards(afterStarter = false) {
+  if (!store) return false;
+  if (SAVE.loadLocal('starterBoardsSeeded', false)) return false;
+  if (state.assets.length && !afterStarter) return false;
+  if (state.assets.some(a => a.name === STARTER.STARTER_BOARD_NAME)) {
+    SAVE.saveLocal('starterBoardsSeeded', true);
+    return false;
+  }
+  try {
+    const img = await loadImageUrl(STARTER.STARTER_BOARD_URL);
+    const cut = await STARTER.cutStarterBoard(img);
+    if (!cut.files.length) return false;
+    const res = await store.upload(cut.files, cut.meta);
+    const added = (res.assets || []).map(row => hydrateAsset(row));
+    if (!added.length) return false;
+    const byName = new Map(added.map(a => [a.name, a]));
+    state.assets = added.concat(state.assets);
+
+    const seeded = [];
+    for (const spec of STARTER.STARTER_ANIMATIONS) {
+      const frames = spec.frames
+        .map(name => byName.get(name))
+        .filter(Boolean)
+        .map(a => ({ assetId: a.id }));
+      if (!frames.length) continue;
+      seeded.push({ id: uid('an'), name: spec.name, fps: spec.fps, loop: spec.loop, frames });
+    }
+    state.animations = seeded.concat(state.animations);
+    if (seeded[0]) state.activeAnimId = seeded[0].id;
+    state.activeId = added[0].id;
+
+    renderLibrary();
+    renderAnimList();
+    renderCharSelects();
+    renderStats();
+    selectAsset(state.activeId);
+    markProjectDirty();
+    SAVE.saveLocal('starterBoardsSeeded', true);
+    setTimeout(() => toast('Starter boards loaded — turnaround views, a walk, an idle and the faces.', 'ok'), 700);
+    return true;
+  } catch (err) {
+    /* no board shipped, or the store refused it: an empty project still works */
+    console.warn('Starter boards could not be loaded:', err);
+    return false;
+  }
+}
+
 function applyLocalModeUI() {
   const teamTab = document.querySelector('[data-view="team"]');
   if (teamTab) teamTab.hidden = true;
@@ -2654,7 +2706,7 @@ function applyLocalModeUI() {
     } catch {
       /* no image store available — session only */
     }
-    await maybeSeedStarter();
+    const pcSeeded = await maybeSeedStarter();
     applyLocalModeUI();
     hideGate();
     try {
@@ -2663,6 +2715,7 @@ function applyLocalModeUI() {
       setGate('error', err);
       return;
     }
+    await maybeSeedBoards(pcSeeded);
     if (!state.assets.length) $('#cutoutEmpty').classList.remove('hide');
     setView('cutout');
     return;
@@ -2685,6 +2738,7 @@ function applyLocalModeUI() {
     return;
   }
   renderTeam();
+  await maybeSeedBoards();
   if (!state.assets.length) $('#cutoutEmpty').classList.remove('hide');
   setView('cutout');
 })();
