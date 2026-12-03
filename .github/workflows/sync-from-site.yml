@@ -21,19 +21,20 @@ jobs:
         run: |
           set -euo pipefail
           base="https://buzz-2-studio-unzuwc.freebuff.site"
-          mkdir -p js downloads
+          mkdir -p js downloads assets
           for f in \
             index.html \
             app.css \
             js/app.js js/ai.js js/fontkit.js js/imgedit.js js/localstore.js \
-            js/promptlab.js js/save.js js/vector.js js/workspace.js js/zip.js \
+            js/promptlab.js js/save.js js/starter.js js/vector.js js/workspace.js js/zip.js \
+            assets/starter-board.png \
             downloads/Buzz2-PC.zip \
             downloads/buzz2-puppet-rig-kit.zip \
             downloads/buzz2-animations-sheets.zip ; do
             echo "copying $f"
             curl -fsSL --retry 3 "$base/$f" -o "$f"
           done
-          du -sh . js downloads
+          du -sh . js downloads assets
 
       - name: Commit what changed
         run: |
