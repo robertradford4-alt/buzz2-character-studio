@@ -1,0 +1,49 @@
+# Copies the published studio and its downloadable files into this repo.
+# Runs on every push to main; can also be started by hand from the Actions tab.
+name: Sync studio from the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the published files in
+        run: |
+          set -euo pipefail
+          base="https://buzz-2-studio-unzuwc.freebuff.site"
+          mkdir -p js downloads
+          for f in \
+            index.html \
+            app.css \
+            js/app.js js/ai.js js/fontkit.js js/imgedit.js js/localstore.js \
+            js/promptlab.js js/save.js js/vector.js js/workspace.js js/zip.js \
+            downloads/Buzz2-PC.zip \
+            downloads/buzz2-puppet-rig-kit.zip \
+            downloads/buzz2-animations-sheets.zip ; do
+            echo "copying $f"
+            curl -fsSL --retry 3 "$base/$f" -o "$f"
+          done
+          du -sh . js downloads
+
+      - name: Commit what changed
+        run: |
+          set -euo pipefail
+          git config user.name "studio sync"
+          git config user.email "sync@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing changed"
+            exit 0
+          fi
+          git commit -m "Sync the studio from the published site [skip ci]"
+          git push
