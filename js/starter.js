@@ -7,6 +7,10 @@
    rectangles below are in the board's own pixels (1536 × 1024) and are
    measured against that exact image — re-cut the table if the board changes.
 
+   The board has its black backdrop keyed out (sprite-test/cut_starter_board.py),
+   so the panels are cut onto transparent cells and walk / idle play over
+   whatever is behind them instead of on a black rectangle.
+
    Cells keep the ground line: each panel is copied at full height into a
    cell that is as tall as its row, so feet stay on the same row across a
    walk and the animation does not bob.
@@ -66,8 +70,6 @@ export async function cutStarterBoard(img) {
     cell.width = panel.cellW;
     cell.height = panel.cellH;
     const ctx = cell.getContext('2d');
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, panel.cellW, panel.cellH);
     const dx = Math.round((panel.cellW - panel.w) / 2);
     const dy = panel.cellH - panel.h;
     ctx.drawImage(img, panel.x, panel.y, panel.w, panel.h, dx, dy, panel.w, panel.h);
