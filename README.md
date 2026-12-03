@@ -12,7 +12,7 @@ The same studio is also published at https://buzz-2-studio-unzuwc.freebuff.site.
 | --- | --- |
 | `index.html`, `app.css`, `js/` | the studio itself — a static web app, nothing to build |
 | `assets/starter-board.png` | the character board a brand-new project opens with, cut into views, walk, idle and faces the first time it loads |
-| `downloads/Buzz2-PC.zip` | the PC edition: the same studio as a folder you can open without a web server, with the starter boards inside it too |
+| `downloads/Buzz2-PC.zip` | the PC edition: the same studio as a folder you can open without a web server, with the starter boards inside it too, already keyed out to transparency |
 | `downloads/buzz2-puppet-rig-kit.zip` | the rig: the Python scripts that turn a photo into the walk and the idle, with the guide as `README.md` inside |
 | `downloads/buzz2-animations-sheets.zip` | sprite sheets and preview GIFs for all three animations |
 
