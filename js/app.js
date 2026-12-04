@@ -2609,6 +2609,30 @@ async function maybeSeedStarter() {
   }
 }
 
+/** Turns STARTER/ACTION_ANIMATIONS specs into animations over the new assets. */
+function seedAnimations(specs, added) {
+  const byName = new Map(added.map(a => [a.name, a]));
+  const seeded = [];
+  for (const spec of specs) {
+    const frames = spec.frames
+      .map(name => byName.get(name))
+      .filter(Boolean)
+      .map(a => ({ assetId: a.id }));
+    if (!frames.length) continue;
+    /* The PC edition already ships its own walk and idle, so the boards' pair
+       gets a suffix there instead of two animations with the same name. */
+    const taken = state.animations.concat(seeded).some(an => an.name === spec.name);
+    seeded.push({
+      id: uid('an'),
+      name: taken ? `${spec.name} (starter)` : spec.name,
+      fps: spec.fps,
+      loop: spec.loop,
+      frames
+    });
+  }
+  return seeded;
+}
+
 /* A brand-new project opens with the character board: turnaround views, a
    six-pose walk, four idle stands and four faces, cut from the board image
    that ships with the studio. Only on an empty library, and only once —
@@ -2628,27 +2652,9 @@ async function maybeSeedBoards(afterStarter = false) {
     const res = await store.upload(cut.files, cut.meta);
     const added = (res.assets || []).map(row => hydrateAsset(row));
     if (!added.length) return false;
-    const byName = new Map(added.map(a => [a.name, a]));
     state.assets = added.concat(state.assets);
 
-    const seeded = [];
-    for (const spec of STARTER.STARTER_ANIMATIONS) {
-      const frames = spec.frames
-        .map(name => byName.get(name))
-        .filter(Boolean)
-        .map(a => ({ assetId: a.id }));
-      if (!frames.length) continue;
-      /* The PC edition already ships its own walk and idle, so the boards' pair
-         gets a suffix there instead of two animations with the same name. */
-      const taken = state.animations.concat(seeded).some(an => an.name === spec.name);
-      seeded.push({
-        id: uid('an'),
-        name: taken ? `${spec.name} (starter)` : spec.name,
-        fps: spec.fps,
-        loop: spec.loop,
-        frames
-      });
-    }
+    const seeded = seedAnimations(STARTER.STARTER_ANIMATIONS, added);
     state.animations = seeded.concat(state.animations);
     if (seeded[0]) state.activeAnimId = seeded[0].id;
     state.activeId = added[0].id;
@@ -2665,6 +2671,44 @@ async function maybeSeedBoards(afterStarter = false) {
   } catch (err) {
     /* no board shipped, or the store refused it: an empty project still works */
     console.warn('Starter boards could not be loaded:', err);
+    return false;
+  }
+}
+
+/* The actions board is a newer sheet — a long walk, a run, a jump, a crouch and
+   the fighting poses. Unlike the first board it is offered to every project
+   once, including one that already has the first board, because it is new
+   material rather than a restore; the flag keeps a deliberate deletion from
+   coming back. */
+async function maybeSeedActionBoard() {
+  if (!store) return false;
+  if (SAVE.loadLocal('actionBoardSeeded', false)) return false;
+  if (state.assets.some(a => a.name === STARTER.ACTION_BOARD_NAME)) {
+    SAVE.saveLocal('actionBoardSeeded', true);
+    return false;
+  }
+  try {
+    const img = await loadImageUrl(STARTER.ACTION_BOARD_URL);
+    const cut = await STARTER.cutActionBoard(img);
+    if (!cut.files.length) return false;
+    const res = await store.upload(cut.files, cut.meta);
+    const added = (res.assets || []).map(row => hydrateAsset(row));
+    if (!added.length) return false;
+    state.assets = added.concat(state.assets);
+
+    const seeded = seedAnimations(STARTER.ACTION_ANIMATIONS, added);
+    state.animations = seeded.concat(state.animations);
+
+    renderLibrary();
+    renderAnimList();
+    renderCharSelects();
+    renderStats();
+    markProjectDirty();
+    SAVE.saveLocal('actionBoardSeeded', true);
+    setTimeout(() => toast('Actions added — a long walk, a run, a jump, a crouch and the fight poses.', 'ok'), 700);
+    return true;
+  } catch (err) {
+    console.warn('The actions board could not be loaded:', err);
     return false;
   }
 }
@@ -2725,6 +2769,7 @@ function applyLocalModeUI() {
       return;
     }
     await maybeSeedBoards(pcSeeded);
+    await maybeSeedActionBoard();
     if (!state.assets.length) $('#cutoutEmpty').classList.remove('hide');
     setView('cutout');
     return;
@@ -2748,6 +2793,7 @@ function applyLocalModeUI() {
   }
   renderTeam();
   await maybeSeedBoards();
+  await maybeSeedActionBoard();
   if (!state.assets.length) $('#cutoutEmpty').classList.remove('hide');
   setView('cutout');
 })();
