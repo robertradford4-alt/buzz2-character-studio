@@ -28,6 +28,7 @@ jobs:
             js/app.js js/ai.js js/fontkit.js js/imgedit.js js/localstore.js \
             js/promptlab.js js/save.js js/starter.js js/vector.js js/workspace.js js/zip.js \
             assets/starter-board.png \
+            assets/starter-actions-board.png \
             downloads/Buzz2-PC.zip \
             downloads/buzz2-puppet-rig-kit.zip \
             downloads/buzz2-animations-sheets.zip ; do
