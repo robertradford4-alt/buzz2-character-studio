@@ -14,7 +14,7 @@ The same studio is also published at https://buzz-2-studio-unzuwc.freebuff.site.
 | `assets/starter-board.png` | the character board a brand-new project opens with, cut into views, walk, idle and faces the first time it loads |
 | `assets/starter-actions-board.png` | the actions board: an eight-frame walk, a run, a jump, crouches and nine fighting poses, cut the same way |
 | `downloads/Buzz2-PC.zip` | the PC edition: the same studio as a folder you can open without a web server, with the starter boards inside it too, already keyed out to transparency |
-| `downloads/buzz2-puppet-rig-kit.zip` | the rig: the Python scripts that turn a photo into the walk and the idle, with the guide as `README.md` inside |
+| `downloads/buzz2-puppet-rig-kit.zip` | the rig: the Python scripts that turn a photo into the walk and the idle, the two checkers they import, and the guide as `README.md` inside |
 | `downloads/buzz2-animations-sheets.zip` | sprite sheets and an eight-frame preview GIF for the walk, the rigged walk and the idle |
 
 ## What a new project starts with
