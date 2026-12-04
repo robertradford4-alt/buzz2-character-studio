@@ -138,6 +138,66 @@ function cellBlob(cell) {
 }
 
 /**
+ * Drops the bits of a neighbouring pose that touch the crop edge.
+ *
+ * On the dense sheets the poses overlap by a few pixels, so a rectangle that
+ * stops at the gap can still carry a sliver of the next character's shoe or
+ * hand. The figure itself is one big connected mass that also touches the
+ * edge, so the rule is: keep the largest piece, and drop the small pieces
+ * (under EDGE_ART px) that touch the border. Nothing in the middle of the
+ * figure is touched, and a large separate element (the special attack's
+ * energy, for instance) is left alone.
+ */
+const EDGE_ART = 1200;
+
+function cleanPanel(ctx, w, h) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const px = img.data;
+  const total = w * h;
+  const label = new Int32Array(total);
+  const stack = new Int32Array(total);
+  const parts = [];
+  const solid = (i) => px[i * 4 + 3] > 0;
+
+  for (let start = 0; start < total; start++) {
+    if (label[start] || !solid(start)) continue;
+    const id = parts.length + 1;
+    let top = 0;
+    stack[top++] = start;
+    label[start] = id;
+    const part = { area: 0, x0: w, y0: h, x1: -1, y1: -1 };
+    while (top) {
+      const p = stack[--top];
+      const x = p % w;
+      const y = (p - x) / w;
+      part.area++;
+      if (x < part.x0) part.x0 = x;
+      if (x > part.x1) part.x1 = x;
+      if (y < part.y0) part.y0 = y;
+      if (y > part.y1) part.y1 = y;
+      if (x > 0 && !label[p - 1] && solid(p - 1)) { label[p - 1] = id; stack[top++] = p - 1; }
+      if (x + 1 < w && !label[p + 1] && solid(p + 1)) { label[p + 1] = id; stack[top++] = p + 1; }
+      if (y > 0 && !label[p - w] && solid(p - w)) { label[p - w] = id; stack[top++] = p - w; }
+      if (y + 1 < h && !label[p + w] && solid(p + w)) { label[p + w] = id; stack[top++] = p + w; }
+    }
+    parts.push(part);
+  }
+
+  if (parts.length < 2) return;
+  let biggest = 0;
+  for (let i = 1; i < parts.length; i++) if (parts[i].area > parts[biggest].area) biggest = i;
+  const drop = new Set();
+  parts.forEach((part, i) => {
+    if (i === biggest || part.area >= EDGE_ART) return;
+    if (part.x0 <= 1 || part.y0 <= 1 || part.x1 >= w - 2 || part.y1 >= h - 2) drop.add(i + 1);
+  });
+  if (!drop.size) return;
+
+  for (let i = 0; i < total; i++) if (drop.has(label[i])) px[i * 4 + 3] = 0;
+  ctx.putImageData(img, 0, 0);
+}
+
+/**
  * Cuts the shipped board into library files, in STARTER_PANELS order.
  * Returns { files, meta } shaped for store.upload().
  */
@@ -160,7 +220,16 @@ async function cutBoard(img, panels) {
     const ctx = cell.getContext('2d');
     const dx = Math.round((panel.cellW - panel.w) / 2);
     const dy = panel.cellH - panel.h;
-    ctx.drawImage(img, panel.x, panel.y, panel.w, panel.h, dx, dy, panel.w, panel.h);
+
+    /* Cut the panel on its own first, so the cleanup sees the crop edge and
+       can tell the figure from a neighbour's shoe pressed against it. */
+    const piece = document.createElement('canvas');
+    piece.width = panel.w;
+    piece.height = panel.h;
+    const pctx = piece.getContext('2d');
+    pctx.drawImage(img, panel.x, panel.y, panel.w, panel.h, 0, 0, panel.w, panel.h);
+    if (panel.kind !== 'board') cleanPanel(pctx, panel.w, panel.h);
+    ctx.drawImage(piece, dx, dy);
     const blob = await cellBlob(cell);
     if (!blob) continue;
     files.push(new File([blob], `${panel.name.replace(/\s+/g, '-')}.png`, { type: 'image/png' }));
