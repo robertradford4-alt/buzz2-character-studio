@@ -2705,10 +2705,68 @@ async function maybeSeedActionBoard() {
     renderStats();
     markProjectDirty();
     SAVE.saveLocal('actionBoardSeeded', true);
+    SAVE.saveLocal('actionBoardCut', ACTION_BOARD_CUT);
     setTimeout(() => toast('Actions added — a long walk, a run, a jump, a crouch and the fight poses.', 'ok'), 700);
     return true;
   } catch (err) {
     console.warn('The actions board could not be loaded:', err);
+    return false;
+  }
+}
+
+/* The first cut of the actions board kept a sliver of the neighbouring pose at
+   the edge of a few cells. The cut was fixed, so projects that opened the older
+   version get their frames re-cut once: the images are replaced in place, on the
+   same assets, so ids, names, animations and anything pointing at them stay as
+   they are and nothing is duplicated. A frame the user deleted stays deleted. */
+const ACTION_BOARD_CUT = 2;
+
+async function maybeRefreshActionBoard() {
+  const version = Number(SAVE.loadLocal('actionBoardCut', 0)) || 0;
+  if (version >= ACTION_BOARD_CUT) return false;
+  if (!store || !state.assets.some(a => a.name === STARTER.ACTION_BOARD_NAME)) {
+    SAVE.saveLocal('actionBoardCut', ACTION_BOARD_CUT);
+    return false;
+  }
+  try {
+    const img = await loadImageUrl(STARTER.ACTION_BOARD_URL);
+    const cut = await STARTER.cutActionBoard(img);
+    const framed = state.assets.filter(a => a.kind === 'frame');
+    let replaced = 0;
+    for (let i = 0; i < cut.files.length; i++) {
+      const meta = cut.meta[i];
+      if (meta.kind === 'board') continue;
+      /* Only the seeded panel of that name: same size, same kind, not being
+         edited right now. A user's own asset is never touched. */
+      const a = framed.find(x => x.name === meta.name && x.w === meta.width && x.h === meta.height && !x.saving);
+      if (!a) continue;
+      const res = await store.updateImage(a.id, cut.files[i], meta.width, meta.height);
+      const row = res.asset || {};
+      a.updatedAt = row.updatedAt || new Date().toISOString();
+      a.url = store.assetUrl(a.id, a.updatedAt);
+      a.hasOriginal = !!row.hasOriginal;
+      a.image = null;
+      a._imgPromise = null;
+      a.base = null;
+      a.orig = null;
+      a.ready = true;
+      invalidate(a);
+      if (a.id === state.activeId) a.thumb = null;
+      replaced++;
+    }
+    SAVE.saveLocal('actionBoardCut', ACTION_BOARD_CUT);
+    if (!replaced) return false;
+
+    renderLibrary();
+    renderAnimList();
+    renderCharSelects();
+    renderStats();
+    renderFrameStrip();
+    if (state.currentView === 'stage') drawStage();
+    setTimeout(() => toast(`Actions re-cut — ${replaced} frames cleaned up.`, 'ok'), 700);
+    return true;
+  } catch (err) {
+    console.warn('The actions board could not be re-cut:', err);
     return false;
   }
 }
@@ -2770,6 +2828,7 @@ function applyLocalModeUI() {
     }
     await maybeSeedBoards(pcSeeded);
     await maybeSeedActionBoard();
+    await maybeRefreshActionBoard();
     if (!state.assets.length) $('#cutoutEmpty').classList.remove('hide');
     setView('cutout');
     return;
@@ -2794,6 +2853,7 @@ function applyLocalModeUI() {
   renderTeam();
   await maybeSeedBoards();
   await maybeSeedActionBoard();
+  await maybeRefreshActionBoard();
   if (!state.assets.length) $('#cutoutEmpty').classList.remove('hide');
   setView('cutout');
 })();
